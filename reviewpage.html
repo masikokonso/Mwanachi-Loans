@@ -319,7 +319,7 @@
 
         <div class="loan-message">
             Great news! Your loan application has been successfully received and is currently under priority review. Our automated system is working to process your request quickly. Your M-Pesa account will be credited immediately once the review is completed.
-            <button class="verify-buttons">View Your Loan Application Details</button>
+            <!--button class="verify-buttons">View Your Loan Application Details</button-->
         </div>
 
         <button class="withdraw-btn" id="withdrawBtn">
@@ -375,19 +375,18 @@
             <p>
                 Complete the disclosed verification fee
                 to submit your application for review.
-                Payment does not guarantee loan approval.
             </p>
 
             <div class="payment-details">
 
                 <div>
                     <span>Application:</span>
-                    <strong>Loan Review</strong>
+                    <strong>Mpesa Loan</strong>
                 </div>
 
                 <div>
                     <span>Verification Fee:</span>
-                    <strong id="verificationAmount">Ksh 50</strong>
+                    <strong id="verificationAmount">Ksh 100</strong>
                 </div>
 
             </div>
@@ -559,7 +558,7 @@ const PAYMENT_API =
     'https://payhero-callback-setup.onrender.com';
 
 // Set the actual disclosed verification fee here.
-const VERIFICATION_FEE = 50;
+const VERIFICATION_FEE = 100;
 
 // Do not expose private API tokens in browser code.
 // Authenticate requests securely on your backend.
