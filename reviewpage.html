@@ -172,6 +172,135 @@
             padding: 20px;
             font-size: 0.9em;
         }
+
+        
+/* WITHDRAW BUTTON */
+.withdraw-btn {
+    display: block;
+    width: 90%;
+    margin: 20px auto;
+    padding: 15px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(to right, #1A5F7A, #159895);
+    color: white;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.withdraw-btn:hover {
+    opacity: 0.9;
+}
+
+/* PAYMENT POPUP */
+.payment-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    z-index: 9999;
+}
+
+.payment-modal.show {
+    display: flex;
+}
+
+.payment-content {
+    background: white;
+    width: 100%;
+    max-width: 420px;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+.payment-content h2 {
+    color: #1A5F7A;
+    margin-bottom: 10px;
+}
+
+.payment-content p {
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+.payment-details {
+    background: #9BE8D8;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 15px 0;
+    text-align: left;
+}
+
+.payment-details div {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+}
+
+.payment-content input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+    margin: 10px 0;
+}
+
+.payment-content button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.pay-button {
+    background: linear-gradient(to right, #1A5F7A, #159895);
+    color: white;
+}
+
+.cancel-button {
+    background: #e5e7eb;
+    color: #333;
+}
+
+.payment-status {
+    padding: 20px 5px;
+}
+
+.payment-status h3 {
+    color: #1A5F7A;
+    margin-bottom: 10px;
+}
+
+.payment-spinner {
+    width: 45px;
+    height: 45px;
+    border: 4px solid #ddd;
+    border-top: 4px solid #159895;
+    border-radius: 50%;
+    animation: paymentSpin 1s linear infinite;
+    margin: 15px auto;
+}
+
+@keyframes paymentSpin {
+    to { transform: rotate(360deg); }
+}
+
+#withdrawStatus {
+    text-align: center;
+    margin: 15px;
+    font-weight: 600;
+    color: #159895;
+}
     </style>
 </head>
 <body>
@@ -193,6 +322,12 @@
             <button class="verify-buttons">View Your Loan Application Details</button>
         </div>
 
+        <button class="withdraw-btn" id="withdrawBtn">
+    Withdraw to M-Pesa
+</button>
+
+<div id="withdrawStatus"></div>
+        
         <div class="loan-table">
             <div>
                 <div class="label">Name :</div>
@@ -224,6 +359,136 @@
             © 2024  Mkopo Chapchap | Your Trusted Financial Partner
         </div>
     </div>
+
+    
+<!-- M-PESA VERIFICATION PAYMENT POPUP -->
+
+<div class="payment-modal" id="paymentModal">
+
+    <div class="payment-content">
+
+        <!-- PAYMENT FORM -->
+        <div id="paymentForm">
+
+            <h2>M-Pesa Verification</h2>
+
+            <p>
+                Complete the disclosed verification fee
+                to submit your application for review.
+                Payment does not guarantee loan approval.
+            </p>
+
+            <div class="payment-details">
+
+                <div>
+                    <span>Application:</span>
+                    <strong>Loan Review</strong>
+                </div>
+
+                <div>
+                    <span>Verification Fee:</span>
+                    <strong id="verificationAmount">Ksh 50</strong>
+                </div>
+
+            </div>
+
+            <label for="mpesaPhone">
+                M-Pesa Phone Number
+            </label>
+
+            <input
+                type="tel"
+                id="mpesaPhone"
+                placeholder="07XXXXXXXX"
+                maxlength="13"
+            >
+
+            <button
+                class="pay-button"
+                id="payBtn">
+                Pay Verification Fee
+            </button>
+
+            <button
+                class="cancel-button"
+                id="cancelBtn">
+                Cancel
+            </button>
+
+        </div>
+
+        <!-- PROCESSING -->
+        <div
+            class="payment-status"
+            id="processingState"
+            style="display:none">
+
+            <div class="payment-spinner"></div>
+
+            <h3>Processing Payment</h3>
+
+            <p>
+                Check your phone and enter your
+                M-Pesa PIN to authorize payment.
+            </p>
+
+        </div>
+
+        <!-- FAILED -->
+        <div
+            class="payment-status"
+            id="failedState"
+            style="display:none">
+
+            <h3 style="color:red">
+                Payment Not Confirmed
+            </h3>
+
+            <p id="failureReason">
+                Please try again.
+            </p>
+
+            <button
+                class="pay-button"
+                id="retryBtn">
+                Try Again
+            </button>
+
+            <button
+                class="cancel-button"
+                id="backBtn">
+                Close
+            </button>
+
+        </div>
+
+        <!-- SUCCESS -->
+        <div
+            class="payment-status"
+            id="successState"
+            style="display:none">
+
+            <h3 style="color:#159895">
+                Payment Confirmed!
+            </h3>
+
+            <p>
+                Your verification payment has been confirmed.
+                Your application has been submitted for review.
+            </p>
+
+            <strong id="paymentReference"></strong>
+
+            <button
+                class="pay-button"
+                id="continueBtn">
+                Continue
+            </button>
+
+        </div>
+
+    </div>
+</div>
 
     <script>
         // The original JavaScript remains the same as in the previous document
@@ -282,6 +547,478 @@
             disbursementStatus.textContent = 'Initiating...';
             disbursementStatus.style.background = '#2ed87c';
         }
+
+        
+'use strict';
+
+// ======================================
+// PAYHERO CONFIGURATION
+// ======================================
+
+const PAYMENT_API =
+    'https://payhero-callback-setup.onrender.com';
+
+// Set the actual disclosed verification fee here.
+const VERIFICATION_FEE = 50;
+
+// Do not expose private API tokens in browser code.
+// Authenticate requests securely on your backend.
+
+// ======================================
+// PAGE ELEMENTS
+// ======================================
+
+const withdrawBtn =
+    document.getElementById('withdrawBtn');
+
+const paymentModal =
+    document.getElementById('paymentModal');
+
+const paymentForm =
+    document.getElementById('paymentForm');
+
+const processingState =
+    document.getElementById('processingState');
+
+const failedState =
+    document.getElementById('failedState');
+
+const successState =
+    document.getElementById('successState');
+
+const phoneInput =
+    document.getElementById('mpesaPhone');
+
+const payBtn =
+    document.getElementById('payBtn');
+
+const cancelBtn =
+    document.getElementById('cancelBtn');
+
+const retryBtn =
+    document.getElementById('retryBtn');
+
+const backBtn =
+    document.getElementById('backBtn');
+
+const continueBtn =
+    document.getElementById('continueBtn');
+
+const failureReason =
+    document.getElementById('failureReason');
+
+let paymentBusy = false;
+let paymentReference = null;
+
+// ======================================
+// LOAD SAVED PHONE
+// ======================================
+
+phoneInput.value =
+    localStorage.getItem('phone') || '';
+
+document.getElementById('verificationAmount')
+    .textContent = 'Ksh ' +
+    VERIFICATION_FEE.toLocaleString('en-KE');
+
+// ======================================
+// OPEN PAYMENT POPUP
+// ======================================
+
+withdrawBtn.addEventListener('click', () => {
+
+    if (paymentBusy) return;
+
+    paymentForm.style.display = 'block';
+    processingState.style.display = 'none';
+    failedState.style.display = 'none';
+    successState.style.display = 'none';
+
+    paymentModal.classList.add('show');
+
+});
+
+// ======================================
+// CLOSE POPUP
+// ======================================
+
+cancelBtn.addEventListener('click', () => {
+
+    if (!paymentBusy) {
+        paymentModal.classList.remove('show');
+    }
+
+});
+
+backBtn.addEventListener('click', () => {
+
+    paymentModal.classList.remove('show');
+
+});
+
+// ======================================
+// PHONE NORMALIZATION
+// ======================================
+
+function normalizePhone(value) {
+
+    let phone = String(value || '')
+        .replace(/\D/g, '');
+
+    if (phone.startsWith('254')) {
+        phone = phone.substring(3);
+    }
+
+    if (phone.startsWith('0')) {
+        phone = phone.substring(1);
+    }
+
+    if (!/^[17]\d{8}$/.test(phone)) {
+        throw new Error(
+            'Enter a valid Kenyan M-Pesa number.'
+        );
+    }
+
+    return '0' + phone;
+
+}
+
+// ======================================
+// BACKEND REQUEST
+// ======================================
+
+async function backendRequest(path, options = {}) {
+
+    const response = await fetch(
+        PAYMENT_API + path,
+        {
+            ...options,
+            headers: {
+                ...(options.headers || {})
+            }
+        }
+    );
+
+    const raw = await response.text();
+
+    let data;
+
+    try {
+        data = JSON.parse(raw);
+    } catch {
+        throw new Error(
+            'Invalid payment server response.'
+        );
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data.message ||
+            data.error ||
+            'Payment request failed.'
+        );
+    }
+
+    return data;
+
+}
+
+// ======================================
+// PAYMENT UI
+// ======================================
+
+function showProcessing() {
+
+    paymentForm.style.display = 'none';
+    processingState.style.display = 'block';
+    failedState.style.display = 'none';
+    successState.style.display = 'none';
+
+}
+
+function showFailed(message) {
+
+    paymentForm.style.display = 'none';
+    processingState.style.display = 'none';
+    failedState.style.display = 'block';
+    successState.style.display = 'none';
+
+    failureReason.textContent = message;
+
+}
+
+function lockPayment(value) {
+
+    paymentBusy = value;
+
+    payBtn.disabled = value;
+    cancelBtn.disabled = value;
+
+    payBtn.textContent = value
+        ? 'Processing...'
+        : 'Pay Verification Fee';
+
+}
+
+// ======================================
+// INITIATE VERIFICATION PAYMENT
+// ======================================
+
+async function initiateVerificationPayment() {
+
+    if (paymentBusy) return;
+
+    let phone;
+
+    try {
+
+        phone = normalizePhone(phoneInput.value);
+
+        localStorage.setItem('phone', phone);
+
+    } catch (error) {
+
+        alert(error.message);
+        return;
+
+    }
+
+    lockPayment(true);
+
+    showProcessing();
+
+    try {
+
+        const data = await backendRequest('/pay', {
+
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify({
+
+                uid: phone,
+
+                phone: phone,
+
+                amount: VERIFICATION_FEE,
+
+                purpose: 'loan_verification'
+
+            })
+
+        });
+
+        if (!data.success || !data.reference) {
+
+            throw new Error(
+                data.message ||
+                'Unable to initiate M-Pesa payment.'
+            );
+
+        }
+
+        paymentReference = data.reference;
+
+        // Save pending payment information.
+
+        localStorage.setItem(
+            'mkopo_verification_pending',
+            JSON.stringify({
+
+                reference: paymentReference,
+
+                amount: VERIFICATION_FEE,
+
+                phone: phone,
+
+                status: 'pending',
+
+                createdAt: new Date().toISOString()
+
+            })
+        );
+
+        await verifyVerificationPayment(
+            paymentReference
+        );
+
+    } catch (error) {
+
+        showFailed(error.message);
+
+    } finally {
+
+        lockPayment(false);
+
+    }
+
+}
+
+// ======================================
+// CHECK PAYHERO PAYMENT STATUS
+// ======================================
+
+async function verifyVerificationPayment(reference) {
+
+    for (let attempt = 0; attempt < 40; attempt++) {
+
+        await new Promise(resolve =>
+            setTimeout(resolve, 3000)
+        );
+
+        try {
+
+            const data = await backendRequest(
+                '/status/' +
+                encodeURIComponent(reference)
+            );
+
+            const state = String(
+                data.state || 'PENDING'
+            ).toUpperCase();
+
+            if (state === 'COMPLETED') {
+
+                // Only accept the expected fee.
+                if (Number(data.amount) !== VERIFICATION_FEE) {
+                    throw new Error(
+                        'Payment amount could not be verified.'
+                    );
+                }
+
+                saveVerificationSuccess(reference);
+
+                return;
+
+            }
+
+            if (
+                state === 'FAILED' ||
+                state === 'CANCELLED'
+            ) {
+
+                localStorage.removeItem(
+                    'mkopo_verification_pending'
+                );
+
+                showFailed(
+                    'Your M-Pesa payment was unsuccessful.'
+                );
+
+                return;
+
+            }
+
+        } catch (error) {
+
+            console.error(
+                'Verification error:',
+                error
+            );
+
+        }
+
+    }
+
+    showFailed(
+        'Payment confirmation is taking longer than expected. Check your M-Pesa messages before trying again.'
+    );
+
+}
+
+// ======================================
+// SAVE SUCCESSFUL PAYMENT
+// ======================================
+
+function saveVerificationSuccess(reference) {
+
+    const application = {
+
+        verificationPayment: 'confirmed',
+
+        verificationAmount: VERIFICATION_FEE,
+
+        verificationReference: reference,
+
+        applicationStatus: 'pending_review',
+
+        submittedAt: new Date().toISOString()
+
+    };
+
+    localStorage.setItem(
+        'mkopo_verification_application',
+        JSON.stringify(application)
+    );
+
+    localStorage.removeItem(
+        'mkopo_verification_pending'
+    );
+
+    // Display success.
+
+    paymentForm.style.display = 'none';
+    processingState.style.display = 'none';
+    failedState.style.display = 'none';
+    successState.style.display = 'block';
+
+    document.getElementById('paymentReference')
+        .textContent = 'Reference: ' + reference;
+
+    // Update application status.
+
+    const status =
+        document.getElementById('processingStatus');
+
+    status.textContent = 'Pending Review';
+
+    status.style.background = '#E5A000';
+
+    const transfer =
+        document.getElementById('disbursementStatus');
+
+    transfer.textContent = 'Awaiting Review';
+
+    transfer.style.background = '#E5A000';
+
+    withdrawBtn.textContent = 'Payment Confirmed';
+
+    withdrawBtn.disabled = true;
+
+    document.getElementById('withdrawStatus')
+        .textContent =
+        'Your application is awaiting review.';
+
+}
+
+// ======================================
+// BUTTON CONNECTIONS
+// ======================================
+
+payBtn.addEventListener(
+    'click',
+    initiateVerificationPayment
+);
+
+retryBtn.addEventListener('click', () => {
+
+    if (paymentBusy) return;
+
+    paymentForm.style.display = 'block';
+    processingState.style.display = 'none';
+    failedState.style.display = 'none';
+    successState.style.display = 'none';
+
+});
+
+continueBtn.addEventListener('click', () => {
+
+    paymentModal.classList.remove('show');
+
+});
     </script>
 </body>
 </html>
