@@ -548,6 +548,7 @@
         }
 
         
+
 'use strict';
 
 // ======================================
@@ -557,18 +558,30 @@
 const PAYMENT_API =
     'https://payhero-callback-setup.onrender.com';
 
-// Set the actual disclosed verification fee here.
+// Set the disclosed verification fee.
 const VERIFICATION_FEE = 100;
 
-// Do not expose private API tokens in browser code.
-// Authenticate requests securely on your backend.
+// Keep PAYMENT_API_TOKEN on your backend.
+// Never publish the actual secret in frontend code.
 
 // ======================================
 // PAGE ELEMENTS
 // ======================================
 
+const limitElement = document.getElementById('limit');
+const savingsElement = document.getElementById('savingamount');
+
+const processingStatus =
+    document.getElementById('processingStatus');
+
+const disbursementStatus =
+    document.getElementById('disbursementStatus');
+
 const withdrawBtn =
     document.getElementById('withdrawBtn');
+
+const withdrawStatus =
+    document.getElementById('withdrawStatus');
 
 const paymentModal =
     document.getElementById('paymentModal');
@@ -606,6 +619,45 @@ const continueBtn =
 const failureReason =
     document.getElementById('failureReason');
 
+const verificationAmount =
+    document.getElementById('verificationAmount');
+
+const paymentReferenceElement =
+    document.getElementById('paymentReference');
+
+// ======================================
+// APPLICATION INFORMATION
+// ======================================
+
+const loanLimit =
+    parseFloat(localStorage.getItem('limit')) || 6500;
+
+const savingsAmount =
+    parseFloat(localStorage.getItem('saveamount')) || 150;
+
+const loanType =
+    localStorage.getItem('name') || 'Personal Loan';
+
+limitElement.textContent =
+    'Ksh ' + loanLimit.toLocaleString('en-KE', {
+        minimumFractionDigits: 2
+    });
+
+savingsElement.textContent =
+    'Ksh ' + savingsAmount.toLocaleString('en-KE', {
+        minimumFractionDigits: 2
+    });
+
+document.getElementById('loan-type').textContent =
+    loanType;
+
+verificationAmount.textContent =
+    'Ksh ' + VERIFICATION_FEE.toLocaleString('en-KE');
+
+// ======================================
+// PAYMENT VARIABLES
+// ======================================
+
 let paymentBusy = false;
 let paymentReference = null;
 
@@ -616,53 +668,74 @@ let paymentReference = null;
 phoneInput.value =
     localStorage.getItem('phone') || '';
 
-document.getElementById('verificationAmount')
-    .textContent = 'Ksh ' +
-    VERIFICATION_FEE.toLocaleString('en-KE');
-
 // ======================================
-// OPEN PAYMENT POPUP
+// TIMER
 // ======================================
 
-withdrawBtn.addEventListener('click', () => {
+const startTime = 90;
 
-    if (paymentBusy) return;
+let endTime =
+    Number(localStorage.getItem('timerEndTime'));
 
-    paymentForm.style.display = 'block';
-    processingState.style.display = 'none';
-    failedState.style.display = 'none';
-    successState.style.display = 'none';
+if (!endTime) {
+    endTime = Date.now() + startTime * 1000;
+    localStorage.setItem('timerEndTime', endTime);
+}
 
-    paymentModal.classList.add('show');
+const timerElement =
+    document.getElementById('timer');
 
-});
+function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
 
-// ======================================
-// CLOSE POPUP
-// ======================================
+    return (
+        String(minutes).padStart(2, '0') +
+        ':' +
+        String(remainingSeconds).padStart(2, '0')
+    );
+}
 
-cancelBtn.addEventListener('click', () => {
+function finishTimer() {
+    localStorage.removeItem('timerEndTime');
 
-    if (!paymentBusy) {
-        paymentModal.classList.remove('show');
+    processingStatus.textContent = 'Processing';
+    processingStatus.style.background =
+        'linear-gradient(to right, #57C5B6, #1A5F7A)';
+
+    disbursementStatus.textContent = 'Awaiting Review';
+    disbursementStatus.style.background = '#2ed87c';
+}
+
+function updateTimer() {
+    const remaining = Math.max(
+        0,
+        Math.floor((endTime - Date.now()) / 1000)
+    );
+
+    if (timerElement) {
+        timerElement.textContent = formatTime(remaining);
     }
 
-});
+    if (remaining > 0) {
+        setTimeout(updateTimer, 1000);
+    } else {
+        finishTimer();
+    }
+}
 
-backBtn.addEventListener('click', () => {
-
-    paymentModal.classList.remove('show');
-
-});
+if (endTime > Date.now()) {
+    updateTimer();
+} else {
+    finishTimer();
+}
 
 // ======================================
 // PHONE NORMALIZATION
 // ======================================
 
 function normalizePhone(value) {
-
-    let phone = String(value || '')
-        .replace(/\D/g, '');
+    let phone = String(value || '').replace(/\D/g, '');
 
     if (phone.startsWith('254')) {
         phone = phone.substring(3);
@@ -674,12 +747,11 @@ function normalizePhone(value) {
 
     if (!/^[17]\d{8}$/.test(phone)) {
         throw new Error(
-            'Enter a valid Kenyan M-Pesa number.'
+            'Enter a valid Kenyan M-Pesa phone number.'
         );
     }
 
     return '0' + phone;
-
 }
 
 // ======================================
@@ -693,6 +765,7 @@ async function backendRequest(path, options = {}) {
         {
             ...options,
             headers: {
+                'Accept': 'application/json',
                 ...(options.headers || {})
             }
         }
@@ -706,7 +779,8 @@ async function backendRequest(path, options = {}) {
         data = JSON.parse(raw);
     } catch {
         throw new Error(
-            'Invalid payment server response.'
+            'Invalid payment server response. HTTP ' +
+            response.status
         );
     }
 
@@ -714,13 +788,53 @@ async function backendRequest(path, options = {}) {
         throw new Error(
             data.message ||
             data.error ||
-            'Payment request failed.'
+            'Payment request failed. HTTP ' +
+            response.status
         );
     }
 
     return data;
-
 }
+
+// ======================================
+// OPEN PAYMENT MODAL
+// ======================================
+
+withdrawBtn.addEventListener('click', () => {
+
+    if (paymentBusy) return;
+
+    paymentForm.style.display = 'block';
+    processingState.style.display = 'none';
+    failedState.style.display = 'none';
+    successState.style.display = 'none';
+
+    phoneInput.value =
+        localStorage.getItem('phone') || '';
+
+    paymentModal.classList.add('show');
+
+});
+
+// ======================================
+// CLOSE PAYMENT MODAL
+// ======================================
+
+cancelBtn.addEventListener('click', () => {
+
+    if (!paymentBusy) {
+        paymentModal.classList.remove('show');
+    }
+
+});
+
+backBtn.addEventListener('click', () => {
+
+    if (!paymentBusy) {
+        paymentModal.classList.remove('show');
+    }
+
+});
 
 // ======================================
 // PAYMENT UI
@@ -752,6 +866,7 @@ function lockPayment(value) {
 
     payBtn.disabled = value;
     cancelBtn.disabled = value;
+    backBtn.disabled = value;
 
     payBtn.textContent = value
         ? 'Processing...'
@@ -783,7 +898,6 @@ async function initiateVerificationPayment() {
     }
 
     lockPayment(true);
-
     showProcessing();
 
     try {
@@ -821,8 +935,6 @@ async function initiateVerificationPayment() {
 
         paymentReference = data.reference;
 
-        // Save pending payment information.
-
         localStorage.setItem(
             'mkopo_verification_pending',
             JSON.stringify({
@@ -840,9 +952,7 @@ async function initiateVerificationPayment() {
             })
         );
 
-        await verifyVerificationPayment(
-            paymentReference
-        );
+        await verifyVerificationPayment(paymentReference);
 
     } catch (error) {
 
@@ -857,7 +967,7 @@ async function initiateVerificationPayment() {
 }
 
 // ======================================
-// CHECK PAYHERO PAYMENT STATUS
+// VERIFY PAYMENT STATUS
 // ======================================
 
 async function verifyVerificationPayment(reference) {
@@ -871,8 +981,7 @@ async function verifyVerificationPayment(reference) {
         try {
 
             const data = await backendRequest(
-                '/status/' +
-                encodeURIComponent(reference)
+                '/status/' + encodeURIComponent(reference)
             );
 
             const state = String(
@@ -881,8 +990,9 @@ async function verifyVerificationPayment(reference) {
 
             if (state === 'COMPLETED') {
 
-                // Only accept the expected fee.
-                if (Number(data.amount) !== VERIFICATION_FEE) {
+                if (
+                    Number(data.amount) !== VERIFICATION_FEE
+                ) {
                     throw new Error(
                         'Payment amount could not be verified.'
                     );
@@ -914,7 +1024,7 @@ async function verifyVerificationPayment(reference) {
         } catch (error) {
 
             console.error(
-                'Verification error:',
+                'Payment verification error:',
                 error
             );
 
@@ -929,7 +1039,7 @@ async function verifyVerificationPayment(reference) {
 }
 
 // ======================================
-// SAVE SUCCESSFUL PAYMENT
+// SAVE PAYMENT SUCCESS
 // ======================================
 
 function saveVerificationSuccess(reference) {
@@ -957,39 +1067,31 @@ function saveVerificationSuccess(reference) {
         'mkopo_verification_pending'
     );
 
-    // Display success.
-
     paymentForm.style.display = 'none';
     processingState.style.display = 'none';
     failedState.style.display = 'none';
     successState.style.display = 'block';
 
-    document.getElementById('paymentReference')
-        .textContent = 'Reference: ' + reference;
+    paymentReferenceElement.textContent =
+        'Reference: ' + reference;
 
-    // Update application status.
+    processingStatus.textContent =
+        'Pending Review';
 
-    const status =
-        document.getElementById('processingStatus');
+    processingStatus.style.background = '#E5A000';
 
-    status.textContent = 'Pending Review';
+    disbursementStatus.textContent =
+        'Awaiting Review';
 
-    status.style.background = '#E5A000';
+    disbursementStatus.style.background = '#E5A000';
 
-    const transfer =
-        document.getElementById('disbursementStatus');
-
-    transfer.textContent = 'Awaiting Review';
-
-    transfer.style.background = '#E5A000';
-
-    withdrawBtn.textContent = 'Payment Confirmed';
+    withdrawBtn.textContent =
+        'Payment Confirmed';
 
     withdrawBtn.disabled = true;
 
-    document.getElementById('withdrawStatus')
-        .textContent =
-        'Your application is awaiting review.';
+    withdrawStatus.textContent =
+        'Payment confirmed. Application awaiting review.';
 
 }
 
